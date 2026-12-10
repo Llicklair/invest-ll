@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -27,10 +27,15 @@ PARTES = [
 PLAN = {"partes": PARTES, "dia_del_mes": 1}
 
 
+def _es_hoy(monkeypatch: pytest.MonkeyPatch, dia: date) -> None:
+    """Fija el reloj del plan al mediodía local de `dia`: "hoy" y la creación del plan salen de él."""
+    monkeypatch.setattr(servicio, "ahora", lambda: datetime.combine(dia, time(12)).astimezone())
+
+
 @pytest.fixture
 def con_plan(cliente: Api, monkeypatch: pytest.MonkeyPatch) -> Api:
     escribir_paneles()
-    monkeypatch.setattr(servicio, "hoy_local", lambda: HOY)
+    _es_hoy(monkeypatch, HOY)
     assert cliente.put("/api/plan", json=PLAN).status_code == 200
     return cliente
 
@@ -201,7 +206,7 @@ class TestHoy:
     def test_sin_datos_lo_dice_y_no_inventa(
         self, cliente: Api, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(servicio, "hoy_local", lambda: HOY)
+        _es_hoy(monkeypatch, HOY)
         cliente.put("/api/plan", json=PLAN)
         hoy = cliente.get("/api/plan/hoy").json()
         assert hoy["acciones"] == []
@@ -210,7 +215,7 @@ class TestHoy:
 
     def test_datos_viejos_se_avisan(self, cliente: Api, monkeypatch: pytest.MonkeyPatch) -> None:
         escribir_paneles()
-        monkeypatch.setattr(servicio, "hoy_local", lambda: date(2026, 11, 2))
+        _es_hoy(monkeypatch, date(2026, 11, 2))
         cliente.put("/api/plan", json=PLAN)
         avisos = cliente.get("/api/plan/hoy").json()["avisos"]
         assert any("son del 16 oct 2026" in a for a in avisos)
@@ -287,7 +292,7 @@ class TestVentasDelBroker:
         aportación de octubre vence el 1); hoy, 17, la estrategia deja fuera los mercados
         emergentes."""
         escribir_paneles()
-        monkeypatch.setattr(servicio, "hoy_local", lambda: HOY)
+        _es_hoy(monkeypatch, HOY)
         _quiere(monkeypatch, {"SPY": 0.4, "EEM": 0.2, "SHY": 0.4})
         assert cliente.put("/api/plan", json=PRUDENTE).status_code == 200
         for a in cliente.get("/api/plan/hoy").json()["acciones"]:

@@ -100,7 +100,7 @@ def guardar_plan(plan: NuevoPlan) -> PlanGuardado:
     with del_dominio():
         almacen.validar(partes, plan.dia_del_mes, ficha)
     previo = _leer()
-    ahora = datetime.now(UTC)
+    ahora = servicio.ahora()
     guardado = almacen.Plan(
         partes=partes,
         dia_del_mes=plan.dia_del_mes,

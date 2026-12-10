@@ -7,7 +7,7 @@ qué falta y cómo traerlo.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Final
 
@@ -39,9 +39,18 @@ DIAS_DATOS_VIEJOS: Final = 3
 """Más días que estos desde el último cierre, y se avisa antes de operar con esos precios."""
 
 
+def ahora() -> datetime:
+    """El único reloj del plan: de aquí salen tanto "hoy" como la fecha de creación del plan.
+
+    Con dos relojes, un test que fija "hoy" deja la creación en la fecha real, y pasado el mes
+    el plan resulta "creado en el futuro" y no toca nada.
+    """
+    return datetime.now(UTC)
+
+
 def hoy_local() -> date:
     """El día de hoy en la hora de quien usa el panel: el día del mes del plan es de calendario."""
-    return datetime.now().astimezone().date()
+    return ahora().astimezone().date()
 
 
 def fecha_de_creacion(plan: Plan) -> date:
